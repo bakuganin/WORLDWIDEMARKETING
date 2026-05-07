@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
+    "test": "tsx scripts/navigation-active.test.ts",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

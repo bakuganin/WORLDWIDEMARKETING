@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import heroVideo from './assets/hero-sec-vid.mp4';
 import jellyfish from './assets/jellyfish.png';
+import { resolveActiveNavHref, type SectionSnapshot } from './navigation';
 
 type ServiceTone = 'light' | 'purple' | 'dark';
 
@@ -431,6 +432,9 @@ const getCurrentRoute = (): AppRoute => {
   return { kind: 'landing', hash };
 };
 
+const serviceSlugs = services.map((service) => service.slug);
+const legalSlugs = legalPages.map((page) => page.slug);
+
 const Logo = () => (
   <a href="#hero" className="logo" aria-label={`${company.name} home`}>
     <span className="logo-mark" aria-hidden="true">
@@ -459,39 +463,22 @@ const Navbar = () => {
     let frame = 0;
 
     const updateActiveSection = () => {
-      const hash = window.location.hash.replace(/^#\/?/, '');
-      const hashHref = hash ? `#${hash}` : '#hero';
-      const navMatch = navItems.find((item) => item.href === hashHref);
-
-      if (navMatch) {
-        const section = document.getElementById(hash);
-        const sectionIsVisible =
-          !section || (section.getBoundingClientRect().bottom > 80 && section.getBoundingClientRect().top < window.innerHeight);
-
-        if (sectionIsVisible) {
-          setActiveHref(navMatch.href);
-          return;
-        }
-      }
-
-      if (hash.startsWith('service-')) {
-        setActiveHref('#services');
-        return;
-      }
-
-      if (legalPages.some((page) => page.slug === hash)) {
-        setActiveHref('');
-        return;
-      }
-
-      const scanLine = window.innerHeight * 0.72;
-      const nextActive = navSectionIds.reduce((current, id) => {
+      const sections: SectionSnapshot[] = navSectionIds.flatMap((id) => {
         const section = document.getElementById(id);
-        if (!section) return current;
+        if (!section) return [];
 
         const rect = section.getBoundingClientRect();
-        return rect.top <= scanLine && rect.bottom > 96 ? `#${id}` : current;
-      }, '#hero');
+        return [{ id, top: rect.top, bottom: rect.bottom }];
+      });
+
+      const nextActive = resolveActiveNavHref({
+        hash: window.location.hash,
+        viewportHeight: window.innerHeight,
+        navSectionIds,
+        serviceSlugs,
+        legalSlugs,
+        sections,
+      });
 
       setActiveHref(nextActive);
     };
