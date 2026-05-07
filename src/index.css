@@ -2081,7 +2081,7 @@ video {
   .hero-layout {
     grid-template-columns: 1fr;
     min-height: 48rem;
-    padding-top: 7.2rem;
+    padding-top: 14rem;
     padding-bottom: 2.2rem;
   }
 

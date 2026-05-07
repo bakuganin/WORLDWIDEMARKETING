@@ -1,4 +1,4 @@
-import { resolveActiveNavHref } from '../src/navigation';
+import { resolveActiveNavHref, shouldHandleSoftAnchorClick, shouldSnapContactReturnToHeroTop } from '../src/navigation';
 
 const navSectionIds = ['hero', 'about', 'services', 'cases', 'reviews', 'faq'];
 const serviceSlugs = ['website-development'];
@@ -70,6 +70,107 @@ assertEqual(
   }),
   '',
   'legal routes should not mark a landing nav item active',
+);
+
+assertEqual(
+  resolveActiveNavHref({
+    hash: '#contact',
+    viewportHeight: 720,
+    navSectionIds,
+    serviceSlugs,
+    legalSlugs,
+    sections: [
+      { id: 'hero', top: -6200, bottom: -5480 },
+      { id: 'about', top: -5200, bottom: -4480 },
+      { id: 'services', top: -4100, bottom: -3200 },
+      { id: 'cases', top: -2600, bottom: -1800 },
+      { id: 'reviews', top: -1500, bottom: -820 },
+      { id: 'faq', top: -700, bottom: -120 },
+    ],
+  }),
+  '',
+  'contact should not leave Home active when no tracked nav section is visible',
+);
+
+assertEqual(
+  String(
+    shouldHandleSoftAnchorClick({
+      href: '#contact',
+      targetExists: true,
+      button: 0,
+      isModified: false,
+    }),
+  ),
+  'true',
+  'same-page contact clicks should be handled with soft scrolling',
+);
+
+assertEqual(
+  String(
+    shouldHandleSoftAnchorClick({
+      href: '#contact',
+      targetExists: true,
+      button: 0,
+      isModified: true,
+    }),
+  ),
+  'false',
+  'modified contact clicks should keep native browser behavior',
+);
+
+assertEqual(
+  String(
+    shouldHandleSoftAnchorClick({
+      href: '#contact',
+      targetExists: false,
+      button: 0,
+      isModified: false,
+    }),
+  ),
+  'false',
+  'contact clicks should fall back when the target is not on the current page',
+);
+
+assertEqual(
+  String(
+    shouldSnapContactReturnToHeroTop({
+      contactReturnPending: true,
+      isScrollingUp: true,
+      heroTop: -280,
+      heroBottom: 610,
+      viewportHeight: 860,
+    }),
+  ),
+  'true',
+  'returning upward from contact into hero should snap to the real page top',
+);
+
+assertEqual(
+  String(
+    shouldSnapContactReturnToHeroTop({
+      contactReturnPending: true,
+      isScrollingUp: false,
+      heroTop: -280,
+      heroBottom: 610,
+      viewportHeight: 860,
+    }),
+  ),
+  'false',
+  'contact return snapping should only happen while scrolling upward',
+);
+
+assertEqual(
+  String(
+    shouldSnapContactReturnToHeroTop({
+      contactReturnPending: true,
+      isScrollingUp: true,
+      heroTop: -900,
+      heroBottom: -120,
+      viewportHeight: 860,
+    }),
+  ),
+  'false',
+  'contact return snapping should wait until hero is visible again',
 );
 
 console.log('navigation active-state checks passed');

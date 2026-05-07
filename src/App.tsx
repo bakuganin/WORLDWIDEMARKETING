@@ -20,7 +20,12 @@ import {
 } from 'lucide-react';
 import heroVideo from './assets/hero-sec-vid.mp4';
 import jellyfish from './assets/jellyfish.png';
-import { resolveActiveNavHref, type SectionSnapshot } from './navigation';
+import {
+  resolveActiveNavHref,
+  shouldHandleSoftAnchorClick,
+  shouldSnapContactReturnToHeroTop,
+  type SectionSnapshot,
+} from './navigation';
 
 type ServiceTone = 'light' | 'purple' | 'dark';
 
@@ -1112,6 +1117,8 @@ const Footer = () => (
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => getCurrentRoute());
   const previousRouteKind = useRef<AppRoute['kind'] | null>(null);
+  const contactReturnPending = useRef(false);
+  const previousScrollY = useRef(0);
   const routeKey =
     route.kind === 'service' ? `service-${route.service.slug}` : route.kind === 'legal' ? `legal-${route.page.slug}` : 'landing';
 
@@ -1119,6 +1126,68 @@ export default function App() {
     const onHashChange = () => setRoute(getCurrentRoute());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    const onSoftAnchorClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+
+      const link = event.target.closest<HTMLAnchorElement>('a[href="#contact"]');
+      if (!link) return;
+
+      const target = document.getElementById('contact');
+      const isModified = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+      const shouldHandle = shouldHandleSoftAnchorClick({
+        href: link.getAttribute('href'),
+        targetExists: Boolean(target),
+        button: event.button,
+        isModified,
+      });
+
+      if (!shouldHandle || !target) return;
+
+      event.preventDefault();
+      if (event.detail > 0) link.blur();
+      contactReturnPending.current = true;
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      target.scrollIntoView({ block: 'start', behavior: 'auto' });
+    };
+
+    document.addEventListener('click', onSoftAnchorClick);
+    return () => document.removeEventListener('click', onSoftAnchorClick);
+  }, []);
+
+  useEffect(() => {
+    previousScrollY.current = window.scrollY;
+
+    const onScroll = () => {
+      const currentScrollY = window.scrollY;
+      const isScrollingUp = currentScrollY < previousScrollY.current;
+      previousScrollY.current = currentScrollY;
+
+      if (!contactReturnPending.current) return;
+
+      const hero = document.getElementById('hero');
+      if (!hero) return;
+
+      const heroRect = hero.getBoundingClientRect();
+      const shouldSnap = shouldSnapContactReturnToHeroTop({
+        contactReturnPending: contactReturnPending.current,
+        isScrollingUp,
+        heroTop: heroRect.top,
+        heroBottom: heroRect.bottom,
+        viewportHeight: window.innerHeight,
+      });
+
+      if (!shouldSnap) return;
+
+      contactReturnPending.current = false;
+      window.history.replaceState(null, '', '#hero');
+      hero.scrollIntoView({ block: 'start', behavior: 'auto' });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {

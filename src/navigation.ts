@@ -4,6 +4,21 @@ export interface SectionSnapshot {
   bottom: number;
 }
 
+interface SoftAnchorClickOptions {
+  href: string | null;
+  targetExists: boolean;
+  button: number;
+  isModified: boolean;
+}
+
+interface ContactReturnSnapOptions {
+  contactReturnPending: boolean;
+  isScrollingUp: boolean;
+  heroTop: number;
+  heroBottom: number;
+  viewportHeight: number;
+}
+
 interface ResolveActiveNavHrefOptions {
   hash: string;
   viewportHeight: number;
@@ -51,5 +66,19 @@ export const resolveActiveNavHref = ({
     if (!section) return current;
 
     return section.top <= scanLine && section.bottom > 96 ? `#${id}` : current;
-  }, '#hero');
+  }, '');
+};
+
+export const shouldHandleSoftAnchorClick = ({ href, targetExists, button, isModified }: SoftAnchorClickOptions) => {
+  return href === '#contact' && targetExists && button === 0 && !isModified;
+};
+
+export const shouldSnapContactReturnToHeroTop = ({
+  contactReturnPending,
+  isScrollingUp,
+  heroTop,
+  heroBottom,
+  viewportHeight,
+}: ContactReturnSnapOptions) => {
+  return contactReturnPending && isScrollingUp && heroTop < viewportHeight && heroBottom > 0;
 };
